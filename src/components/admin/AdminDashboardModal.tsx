@@ -79,15 +79,22 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
   const [mediaUploading, setMediaUploading] = useState(false);
   const [mediaError, setMediaError] = useState('');
   const [newFeatured, setNewFeatured] = useState(true);
+  const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
+  const [existingVehicleImages, setExistingVehicleImages] = useState<string[]>([]);
 
   const handleVehiclePhotosChange = (files: FileList | null) => {
-    const selected = Array.from(files || []).filter((file) => file.type.startsWith('image/')).slice(0, 4);
+    const selected = Array.from(files || []).filter((file) => file.type.startsWith('image/')).slice(0, Math.max(0, 5 - existingVehicleImages.length));
     vehicleImagePreviews.forEach((preview) => URL.revokeObjectURL(preview.url));
     setVehicleImages(selected);
     setVehicleImagePreviews(selected.map((file) => ({ file, url: URL.createObjectURL(file) })));
     setMediaError('');
   };
 
+  const removeExistingVehiclePhoto = (index: number) => setExistingVehicleImages((current) => current.filter((_, i) => i !== index));
+  const startEditVehicle = (v: Vehicle) => {
+    setEditingVehicle(v); setNewMake(v.make); setNewModel(v.model); setNewTrim(v.trim || ''); setNewYear(v.year); setNewPrice(v.price); setNewMileage(v.mileage); setNewEngine(v.engineCapacity); setNewTransmission(v.transmission); setNewFuel(v.fuelType); setNewBody(v.bodyType); setNewCondition(v.condition); setNewExterior(v.exteriorColor); setNewInterior(v.interiorColor); setNewVin(v.vin); setNewDescription(v.description || ''); setNewFeatured(v.featured); setExistingVehicleImages(v.images || []); setVehicleImages([]); setVehicleImagePreviews([]); setVehicleVideo(null); setVehicleVideoPreview(''); setMediaError(''); setActiveSection('add_vehicle');
+  };
+  const resetVehicleForm = () => { setEditingVehicle(null); setExistingVehicleImages([]); setVehicleImages([]); setVehicleImagePreviews([]); setNewMake('Mercedes-Benz'); setNewModel(''); setNewTrim(''); setNewYear(2024); setNewPrice(150000000); setNewMileage(5000); setNewEngine('4.0L V8 Biturbo'); setNewTransmission('Automatic'); setNewFuel('Petrol'); setNewBody('Luxury SUV'); setNewCondition('brand-new'); setNewExterior('Obsidian Black'); setNewInterior('Black / Tan Leather'); setNewVin('TAL-VIN-' + Math.floor(100000 + Math.random() * 900000)); setNewDescription(''); setNewFeatured(true); };
   const removeVehiclePhoto = (index: number) => {
     const preview = vehicleImagePreviews[index];
     if (preview) URL.revokeObjectURL(preview.url);
@@ -147,8 +154,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
     setMediaError('');
     const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
     const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
-    if (!cloudName || !uploadPreset) { setMediaError('Cloudinary is not connected yet. Add the Cloudinary cloud name and unsigned upload preset in Vercel before publishing vehicles.'); return; }
-    if (vehicleImages.length === 0) { setMediaError('Please select at least one vehicle photo from your gallery.'); return; }
+    if (vehicleImages.length > 0 && (!cloudName || !uploadPreset)) { setMediaError('Cloudinary is not connected yet. Add the Cloudinary cloud name and unsigned upload preset in Vercel to upload new photos.'); return; }
+    if (vehicleImages.length + existingVehicleImages.length === 0) { setMediaError('Please select at least one vehicle photo from your gallery.'); return; }
+    if (vehicleImages.length + existingVehicleImages.length > 5) { setMediaError('A vehicle can have a maximum of 5 photos.'); return; }
     const uploadFile = async (file: File, resourceType: 'image' | 'video') => {
       const formData = new FormData();
       formData.append('file', file);
@@ -163,17 +171,18 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
     try {
       const uploadedImages = await Promise.all(vehicleImages.map((file) => uploadFile(file, 'image')));
       const uploadedVideoUrl = vehicleVideo ? await uploadFile(vehicleVideo, 'video') : undefined;
-      addVehicle({
+      const vehicleData = {
         make: newMake, model: newModel.trim(), trim: newTrim || undefined, year: Number(newYear), price: Number(newPrice), mileage: Number(newMileage),
         engineCapacity: newEngine, transmission: newTransmission, fuelType: newFuel, bodyType: newBody, condition: newCondition,
         exteriorColor: newExterior, interiorColor: newInterior, vin: newVin,
         description: newDescription || (newYear + ' ' + newMake + ' ' + newModel + ' presented by Timber Autos Limited.'),
-        keyFeatures: [], availability: 'available', images: uploadedImages, videoUrl: uploadedVideoUrl, featured: newFeatured, source: 'timber_autos'
-      });
+        keyFeatures: editingVehicle?.keyFeatures || [], availability: editingVehicle?.availability || 'available', images: [...existingVehicleImages, ...uploadedImages].slice(0, 5), videoUrl: uploadedVideoUrl || editingVehicle?.videoUrl, featured: newFeatured, source: editingVehicle?.source || 'timber_autos'
+      };
+      if (editingVehicle) { updateVehicle(editingVehicle.id, vehicleData); alert('Vehicle details updated successfully.'); } else { addVehicle(vehicleData); alert('Vehicle and selected media have been uploaded and added to the showroom.'); }
       vehicleImagePreviews.forEach((preview) => URL.revokeObjectURL(preview.url));
       if (vehicleVideoPreview) URL.revokeObjectURL(vehicleVideoPreview);
       setVehicleImages([]); setVehicleImagePreviews([]); setVehicleVideo(null); setVehicleVideoPreview('');
-      alert('Vehicle and selected media have been uploaded and added to the showroom.');
+      resetVehicleForm();
       setActiveSection('inventory');
     } catch (error) { setMediaError(error instanceof Error ? error.message : 'Upload failed. Please try again.'); }
     finally { setMediaUploading(false); }
@@ -389,7 +398,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
                 <div className="flex justify-between items-center">
                   <div>
                     <h3 className="text-xl font-bold text-white font-heading">Showroom Vehicle Inventory</h3>
-                    <p className="text-xs text-neutral-400">Manage pricing, specifications, availability statuses, and featured rankings.</p>
+                    <p className="text-xs text-neutral-400">Manage pricing, specifications, availability statuses, featured rankings, edit and delete listings.</p>
                   </div>
                   <button
                     onClick={() => setActiveSection('add_vehicle')}
@@ -449,12 +458,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
                           </td>
                           <td className="py-3 px-3 text-right space-x-2">
                             <button
-                              onClick={() => {
-                                onClose();
-                                onSelectVehicle(v);
-                              }}
+                              onClick={() => startEditVehicle(v)}
                               className="p-1.5 text-neutral-400 hover:text-white bg-[#1a1d28] rounded"
-                              title="View details"
+                              title="Edit vehicle" aria-label="Edit vehicle"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -482,8 +488,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
             {activeSection === 'add_vehicle' && (
               <div className="max-w-4xl space-y-6">
                 <div>
-                  <h3 className="text-xl font-bold text-white font-heading">Add New Automobile to Inventory</h3>
-                  <p className="text-xs text-neutral-400">Add vehicle details and select up to four photos and one walkthrough video from your device.</p>
+                  <h3 className="text-xl font-bold text-white font-heading">{editingVehicle ? 'Edit Vehicle Listing' : 'Add New Automobile to Inventory'}</h3>
+                  <p className="text-xs text-neutral-400">Add or edit vehicle details. Upload up to five photos and an optional walkthrough video.</p>
                 </div>
 
                 <form onSubmit={handleCreateVehicle} className="bg-[#12141c] p-6 rounded-xl border border-[#20232e] space-y-4">
@@ -660,10 +666,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
                       <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#8F7735] bg-[#181a24] p-4 text-center hover:bg-[#202331]">
                         <Upload className="h-6 w-6 text-[#D4AF37]" />
                         <span className="text-xs font-semibold text-white">Choose photos from gallery</span>
-                        <span className="text-[10px] text-neutral-400">JPG, PNG or WEBP · Select up to 4</span>
+                        <span className="text-[10px] text-neutral-400">JPG, PNG or WEBP · Select up to 5</span>
                         <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(event) => handleVehiclePhotosChange(event.target.files)} />
                       </label>
-                      <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">{vehicleImagePreviews.map((preview, index) => (<div key={preview.url} className="relative overflow-hidden rounded-lg border border-[#393342] bg-[#0d0f15]"><img src={preview.url} alt={'Vehicle photo ' + (index + 1)} className="h-24 w-full object-cover" /><button type="button" onClick={() => removeVehiclePhoto(index)} className="absolute right-1 top-1 rounded-full bg-black/80 p-1.5 text-white hover:bg-red-600" aria-label={'Remove photo ' + (index + 1)}><X className="h-3.5 w-3.5" /></button><p className="truncate px-1.5 py-1 text-[10px] text-neutral-300">{preview.file.name}</p></div>))}</div><p className="mt-2 text-[10px] text-neutral-500">{vehicleImages.length} of 4 photos selected. Select the gallery button again to replace them.</p>
+                      <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">{existingVehicleImages.map((url, index) => (<div key={url} className="relative overflow-hidden rounded-lg border border-[#393342] bg-[#0d0f15]"><img src={url} alt={'Saved vehicle photo ' + (index + 1)} className="h-24 w-full object-cover" /><button type="button" onClick={() => removeExistingVehiclePhoto(index)} className="absolute right-1 top-1 rounded-full bg-black/80 p-1.5 text-white hover:bg-red-600" aria-label={'Remove saved photo ' + (index + 1)}><X className="h-3.5 w-3.5" /></button><p className="truncate px-1.5 py-1 text-[10px] text-neutral-300">Saved image</p></div>))}{vehicleImagePreviews.map((preview, index) => (<div key={preview.url} className="relative overflow-hidden rounded-lg border border-[#393342] bg-[#0d0f15]"><img src={preview.url} alt={'Vehicle photo ' + (index + 1)} className="h-24 w-full object-cover" /><button type="button" onClick={() => removeVehiclePhoto(index)} className="absolute right-1 top-1 rounded-full bg-black/80 p-1.5 text-white hover:bg-red-600" aria-label={'Remove photo ' + (index + 1)}><X className="h-3.5 w-3.5" /></button><p className="truncate px-1.5 py-1 text-[10px] text-neutral-300">{preview.file.name}</p></div>))}</div><p className="mt-2 text-[10px] text-neutral-500">{existingVehicleImages.length + vehicleImages.length} of 5 photos selected. Add images, or remove saved/new previews individually.</p>
                     </div>
                     <div>
                       <label className="block text-xs text-neutral-300 font-medium mb-2">Walkthrough Video (optional)</label>
@@ -703,13 +709,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
                     </label>
                   </div>
 
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap gap-3">
+                    {editingVehicle && <button type="button" onClick={() => { resetVehicleForm(); setActiveSection('inventory'); }} className="px-5 py-3 border border-[#393342] text-white text-xs font-bold uppercase rounded-lg">Cancel Edit</button>}
                     <button
                       type="submit"
                       disabled={mediaUploading}
                       className="px-6 py-3 bg-gradient-to-r from-[#D4AF37] to-[#E5C158] text-black text-xs font-bold uppercase rounded-lg hover:scale-[1.01] transition-transform"
                     >
-                      {mediaUploading ? 'Uploading media…' : 'Publish Vehicle to Showroom'}
+                      {mediaUploading ? 'Uploading media…' : editingVehicle ? 'Save Vehicle Changes' : 'Publish Vehicle to Showroom'}
                     </button>
                   </div>
                 </form>
