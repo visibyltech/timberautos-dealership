@@ -409,61 +409,34 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
                   </button>
                 </div>
 
-                <div className="border border-[#20232e] rounded-xl overflow-hidden bg-[#12141c]">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[#171924] text-neutral-400 border-b border-[#20232e]">
-                      <tr>
-                        <th className="py-3 px-4">Vehicle</th>
-                        <th className="py-3 px-3">Price</th>
-                        <th className="py-3 px-3">Mileage / Engine</th>
-                        <th className="py-3 px-3">Condition</th>
-                        <th className="py-3 px-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#181a24] text-neutral-300">
-                      {vehicles.map((v) => (
-                        <tr key={v.id} className="hover:bg-[#151722]">
-                          <td className="py-3 px-4 flex items-center gap-3">
-                            <img
-                              src={v.images[0] || '/src/assets/images/hero_luxury_showroom_1794141434269.jpg'}
-                              alt={v.model}
-                              className="w-12 h-9 object-cover rounded border border-[#232734]"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <span className="font-bold text-white block">{v.year} {v.make} {v.model}</span>
-                              <span className="text-[10px] text-neutral-500 block">VIN: {v.vin}</span>
-                              <div className="flex gap-2 mt-2">
-                                <button type="button" onClick={() => startEditVehicle(v)} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase text-[#D4AF37] bg-[#1a1d28] rounded border border-[#34303a]" title="Edit vehicle"><Edit3 className="w-3 h-3" /> Edit</button>
-                                <button type="button" onClick={() => { if (confirm(`Are you sure you want to remove ${v.year} ${v.make} ${v.model}?`)) deleteVehicle(v.id); }} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase text-red-400 bg-[#1a1d28] rounded border border-[#34303a]" title="Delete vehicle"><Trash2 className="w-3 h-3" /> Delete</button>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-3 px-3 font-bold text-gold-gradient tabular-nums">
-                            {formatNaira(v.price)}
-                          </td>
-                          <td className="py-3 px-3">
-                            <span className="block text-white">{formatKm(v.mileage)}</span>
-                            <span className="text-[10px] text-neutral-500">{v.engineCapacity}</span>
-                          </td>
-                          <td className="py-3 px-3">
-                            <span className="text-neutral-300 capitalize">{formatCondition(v.condition)}</span>
-                          </td>
-                          <td className="py-3 px-3">
-                            <select
-                              value={v.availability}
-                              onChange={(e) => updateVehicle(v.id, { availability: e.target.value as VehicleAvailability })}
-                              className="bg-[#181a24] border border-[#2b2f3e] rounded px-2 py-1 text-xs text-white focus:outline-none"
-                            >
-                              <option value="available">Available</option>
-                              <option value="reserved">Reserved</option>
-                              <option value="sold">Sold</option>
-                            </select>
-                          </td>
-
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-3">
+                  {vehicles.map((v) => (
+                    <article key={v.id} className="rounded-xl border border-[#292d3a] bg-[#12141c] p-3 sm:p-4">
+                      <div className="flex gap-3">
+                        <img src={v.images?.[0] || '/src/assets/images/hero_luxury_showroom_1794141434269.jpg'} alt={v.model} className="w-20 h-16 sm:w-28 sm:h-20 shrink-0 object-cover rounded-lg border border-[#232734]" />
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-sm sm:text-base font-bold text-white break-words">{v.year} {v.make} {v.model}</h4>
+                          <p className="text-[10px] sm:text-xs text-neutral-500 break-all">VIN: {v.vin}</p>
+                          <p className="text-sm sm:text-base font-bold text-[#D4AF37] mt-1">{formatNaira(v.price)}</p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3 text-xs">
+                        <div className="rounded-md bg-[#191c26] p-2"><span className="block text-neutral-500">Mileage</span><span className="text-white">{formatKm(v.mileage)}</span></div>
+                        <div className="rounded-md bg-[#191c26] p-2"><span className="block text-neutral-500">Engine</span><span className="text-white break-words">{v.engineCapacity || '—'}</span></div>
+                        <div className="rounded-md bg-[#191c26] p-2"><span className="block text-neutral-500">Condition</span><span className="text-white">{formatCondition(v.condition)}</span></div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 mt-3">
+                        <label className="text-[11px] text-neutral-400">Status</label>
+                        <select value={v.availability} onChange={(e) => updateVehicle(v.id, { availability: e.target.value as VehicleAvailability })} className="bg-[#181a24] border border-[#2b2f3e] rounded px-2 py-2 text-xs text-white">
+                          <option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option>
+                        </select>
+                        <div className="flex gap-2 ml-auto w-full sm:w-auto">
+                          <button type="button" onClick={() => startEditVehicle(v)} className="flex-1 sm:flex-none inline-flex justify-center items-center gap-2 px-4 py-2.5 text-xs font-bold uppercase text-black bg-[#D4AF37] rounded-lg" aria-label={`Edit ${v.year} ${v.make} ${v.model}`}><Edit3 className="w-4 h-4" /> Edit</button>
+                          <button type="button" onClick={() => { if (confirm(`Are you sure you want to delete ${v.year} ${v.make} ${v.model}? This cannot be undone.`)) deleteVehicle(v.id); }} className="flex-1 sm:flex-none inline-flex justify-center items-center gap-2 px-4 py-2.5 text-xs font-bold uppercase text-white bg-red-700 rounded-lg" aria-label={`Delete ${v.year} ${v.make} ${v.model}`}><Trash2 className="w-4 h-4" /> Delete</button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
                 </div>
               </div>
             )}
