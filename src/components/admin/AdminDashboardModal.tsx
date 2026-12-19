@@ -418,7 +418,6 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
                         <th className="py-3 px-3">Mileage / Engine</th>
                         <th className="py-3 px-3">Condition</th>
                         <th className="py-3 px-3">Status</th>
-                        <th className="py-3 px-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#181a24] text-neutral-300">
@@ -430,9 +429,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
                               alt={v.model}
                               className="w-12 h-9 object-cover rounded border border-[#232734]"
                             />
-                            <div>
+                            <div className="min-w-0 flex-1">
                               <span className="font-bold text-white block">{v.year} {v.make} {v.model}</span>
-                              <span className="text-[10px] text-neutral-500">VIN: {v.vin}</span>
+                              <span className="text-[10px] text-neutral-500 block">VIN: {v.vin}</span>
+                              <div className="flex gap-2 mt-2">
+                                <button type="button" onClick={() => startEditVehicle(v)} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase text-[#D4AF37] bg-[#1a1d28] rounded border border-[#34303a]" title="Edit vehicle"><Edit3 className="w-3 h-3" /> Edit</button>
+                                <button type="button" onClick={() => { if (confirm(`Are you sure you want to remove ${v.year} ${v.make} ${v.model}?`)) deleteVehicle(v.id); }} className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase text-red-400 bg-[#1a1d28] rounded border border-[#34303a]" title="Delete vehicle"><Trash2 className="w-3 h-3" /> Delete</button>
+                              </div>
                             </div>
                           </td>
                           <td className="py-3 px-3 font-bold text-gold-gradient tabular-nums">
@@ -456,26 +459,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({ onClos
                               <option value="sold">Sold</option>
                             </select>
                           </td>
-                          <td className="py-3 px-3 text-right space-x-2">
-                            <button
-                              onClick={() => startEditVehicle(v)}
-                              className="p-1.5 text-neutral-400 hover:text-white bg-[#1a1d28] rounded"
-                              title="Edit vehicle" aria-label="Edit vehicle"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => {
-                                if (confirm(`Are you sure you want to remove ${v.year} ${v.make} ${v.model}?`)) {
-                                  deleteVehicle(v.id);
-                                }
-                              }}
-                              className="p-1.5 text-neutral-400 hover:text-red-400 bg-[#1a1d28] rounded"
-                              title="Delete vehicle"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
+
                         </tr>
                       ))}
                     </tbody>
